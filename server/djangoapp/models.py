@@ -18,8 +18,10 @@ class CarMake(models.Model):
 
 # Car Model model: each car model belongs to one car make
 class CarModel(models.Model):
-    car_make = models.ForeignKey(CarMake, on_delete=models.CASCADE)  # Many-to-One relationship
-    dealer_id = models.IntegerField(default=0)  # Refers to a dealer in the Cloudant/Mongo database
+    car_make = models.ForeignKey(
+        CarMake, on_delete=models.CASCADE)  # Many-to-One relationship
+    # Refers to a dealer in the Cloudant/Mongo database
+    dealer_id = models.IntegerField(default=0)
     name = models.CharField(max_length=100)
     CAR_TYPES = [
         ('SEDAN', 'Sedan'),

@@ -1,0 +1,159 @@
+# Car Dealership application on Kubernetes
+# Replace SENTIMENT_ANALYZER_URL with your Code Engine sentiment analyzer URL before applying.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    run: dealership
+  name: dealership
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: dealership
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        run: dealership
+    spec:
+      containers:
+      - image: us.icr.io/sn-labs-balisaf/dealership
+        imagePullPolicy: Always
+        name: dealership
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+        env:
+        - name: backend_url
+          value: "http://nodeapp-service:3030"
+        - name: sentiment_analyzer_url
+          value: "SENTIMENT_ANALYZER_URL"
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dealership-service
+spec:
+  selector:
+    run: dealership
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+---
+# MongoDB database used by the Express API
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    run: mongo-db
+  name: mongo-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: mongo-db
+  template:
+    metadata:
+      labels:
+        run: mongo-db
+    spec:
+      containers:
+      - image: mongo:6
+        name: mongo-db
+        ports:
+        - containerPort: 27017
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-db
+spec:
+  selector:
+    run: mongo-db
+  ports:
+  - port: 27017
+    targetPort: 27017
+---
+# Express / Mongoose API for dealers and reviews
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    run: nodeapp
+  name: nodeapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: nodeapp
+  template:
+    metadata:
+      labels:
+        run: nodeapp
+    spec:
+      containers:
+      - image: us.icr.io/sn-labs-balisaf/nodeapp
+        imagePullPolicy: Always
+        name: nodeapp
+        ports:
+        - containerPort: 3030
+        env:
+        - name: MONGO_URL
+          value: "mongodb://mongo-db:27017/"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodeapp-service
+spec:
+  selector:
+    run: nodeapp
+  ports:
+  - port: 3030
+    targetPort: 3030
+---
+# mongo-express web UI for browsing the MongoDB data
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    run: mongo-express
+  name: mongo-express
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: mongo-express
+  template:
+    metadata:
+      labels:
+        run: mongo-express
+    spec:
+      containers:
+      - image: mongo-express
+        name: mongo-express
+        ports:
+        - containerPort: 8081
+        env:
+        - name: ME_CONFIG_MONGODB_URL
+          value: "mongodb://mongo-db:27017/"
+        - name: ME_CONFIG_BASICAUTH
+          value: "false"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express-service
+spec:
+  selector:
+    run: mongo-express
+  ports:
+  - port: 8081
+    targetPort: 8081

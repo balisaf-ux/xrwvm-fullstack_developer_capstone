@@ -3,6 +3,9 @@ FROM python:3.9.18-slim-bookworm
 
 WORKDIR /python-docker
 
+# NLTK looks for the bundled vader lexicon (sentiment/vader_lexicon.zip) under NLTK_DATA
+ENV NLTK_DATA=/python-docker
+
 COPY requirements.txt requirements.txt
 RUN pip3 install -r requirements.txt
 COPY . .
