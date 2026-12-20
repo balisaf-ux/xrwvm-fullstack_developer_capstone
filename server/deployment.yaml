@@ -98,6 +98,11 @@ spec:
       labels:
         run: nodeapp
     spec:
+      # Wait until MongoDB accepts connections before starting the API
+      initContainers:
+      - name: wait-for-mongo
+        image: busybox:1.36.0
+        command: ['sh', '-c', 'until nc -z mongo-db 27017; do echo waiting for mongo-db; sleep 2; done']
       containers:
       - image: us.icr.io/sn-labs-balisaf/nodeapp
         imagePullPolicy: Always
